@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>האפליקציות שלי</title>
+<meta name="theme-color" content="#1e293b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{
+    --bg:#f1f5f9; --card:#fff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
+    --accent:#2563eb; --accent-soft:#dbeafe; --green:#16a34a; --green-soft:#dcfce7;
+    --amber:#b45309; --amber-soft:#fef3c7;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{--bg:#0b1220; --card:#151e2f; --ink:#e2e8f0; --muted:#94a3b8; --line:#26324a;
+      --accent:#60a5fa; --accent-soft:#1e3a5f; --green:#4ade80; --green-soft:#14361f;
+      --amber:#fbbf24; --amber-soft:#3b2a0a;}
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Rubik,Arial,sans-serif;background:var(--bg);color:var(--ink);}
+  header{background:linear-gradient(135deg,#1e293b,#334155);color:#fff;padding:22px 18px 18px;padding-top:max(22px,env(safe-area-inset-top));}
+  header h1{margin:0;font-size:24px}
+  header p{margin:4px 0 14px;opacity:.8;font-size:14px}
+  .search{width:100%;padding:12px 14px;border-radius:12px;border:0;font-size:16px;background:rgba(255,255,255,.95);color:#0f172a}
+  .tabs{display:flex;gap:8px;overflow-x:auto;padding:12px 14px;position:sticky;top:0;background:var(--bg);z-index:5;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 13px;border-radius:999px;font-size:14px;cursor:pointer}
+  .tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  main{padding:0 14px 40px;max-width:900px;margin:auto}
+  h2{font-size:16px;margin:20px 4px 10px;color:var(--muted);font-weight:600}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px}
+  .top{display:flex;gap:12px;align-items:center}
+  .ico{width:48px;height:48px;border-radius:12px;flex:none;display:grid;place-items:center;font-size:26px;background:var(--accent-soft);overflow:hidden}
+  .ico img{width:100%;height:100%;object-fit:cover}
+  .name{font-weight:700;font-size:16px}
+  .desc{font-size:13px;color:var(--muted);margin-top:2px;line-height:1.35}
+  .meta{font-size:12px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .pill{padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600}
+  .pill.web{background:var(--accent-soft);color:var(--accent)}
+  .pill.apk{background:var(--green-soft);color:var(--green)}
+  .pill.old{background:var(--amber-soft);color:var(--amber)}
+  .btns{display:flex;gap:6px;flex-wrap:wrap}
+  .btn{flex:1 1 auto;text-align:center;text-decoration:none;padding:9px 10px;border-radius:10px;font-size:14px;font-weight:600;white-space:nowrap}
+  .btn.open{background:var(--accent);color:#fff}
+  .btn.dl{background:var(--green);color:#fff}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);flex:0 0 auto}
+  .empty{text-align:center;color:var(--muted);padding:40px 0}
+  .note{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:13px;color:var(--muted);line-height:1.5;margin-top:22px}
+  .note b{color:var(--ink)}
+</style>
+</head>
+<body>
+<header>
+  <h1>📦 האפליקציות שלי</h1>
+  <p>כל מה שבנינו, תמיד בגרסה האחרונה</p>
+  <input class="search" id="q" type="search" placeholder="חיפוש אפליקציה…" autocomplete="off">
+</header>
+<nav class="tabs" id="tabs"></nav>
+<main id="main"></main>
+
+<script>
+const USER = 'ilanshahaf-droid';
+const PAGES = `https://${USER}.github.io`;
+const GH = `https://github.com/${USER}`;
+
+// ---------- הרשימה ----------
+// type: 'web' = נפתח בדפדפן | 'apk' = אפליקציית אנדרואיד להתקנה | 'garmin' = קובץ לשעון גרמין
+// להוספת אפליקציה: מוסיפים שורה כאן. מאגר חדש שלא ברשימה יופיע לבד תחת "חדש".
+const CATS = [
+  {id:'android', title:'📱 אפליקציות לטלפון ולשעון'},
+  {id:'home',    title:'🏠 בית ומשפחה'},
+  {id:'work',    title:'💼 עבודה'},
+  {id:'sites',   title:'🌐 אתרים ומדריכים'},
+  {id:'fun',     title:'🎲 משחקים ופנאי'},
+  {id:'new',     title:'✨ חדש (נוסף אוטומטית)'},
+  {id:'archive', title:'🗄️ ארכיון – גרסאות ישנות'},
+];
+
+const APPS = [
+  // אנדרואיד
+  {repo:'Reminders', name:'סדר יום', cat:'android', type:'apk', emoji:'✅', icon:'Reminders-web/icon-192.png',
+   desc:'משימות ותזכורות + אפליקציה לשעון', apks:[['app-debug.apk','התקנה לטלפון'],['wear-debug.apk','⌚ לשעון']],
+   web:'Reminders-web/'},
+  {repo:'Contacts', name:'אנשי הקשר שלי', cat:'android', type:'apk', emoji:'👥', icon:'Contacts-web/icon.svg',
+   desc:'אנשי קשר ויומן שיחות', apks:[['app-debug.apk','התקנה']], web:'Contacts-web/'},
+  {repo:'Messages', name:'ההודעות שלי', cat:'android', type:'apk', emoji:'💬',
+   desc:'אפליקציית SMS אישית', apks:[['app-debug.apk','התקנה']]},
+  {repo:'My-vault', name:'הכספת שלי', cat:'android', type:'apk', emoji:'🔐',
+   desc:'מנהל סיסמאות מוצפן', apks:[['my-vault.apk','התקנה']], web:'My-vault/'},
+  {repo:'Bluetooth-manager', name:"הבלוטות' שלי", cat:'android', type:'apk', emoji:'🎧',
+   desc:'ניהול חיבורי בלוטות\'', apks:[['app-debug.apk','התקנה']]},
+  {repo:'Car-launcher', name:'מצב נהיגה', cat:'android', type:'apk', emoji:'🚗',
+   desc:'מסך נהיגה לרכב', apks:[['app-debug.apk','התקנה']]},
+  {repo:'Garmin-watchface', name:'פני שעון גרמין', cat:'android', type:'garmin', emoji:'⌚',
+   desc:'ל-vívoactive 6 (קובץ ‎.prg)', apks:[['IlanFace.prg','הורדת הקובץ']]},
+
+  // בית ומשפחה
+  {repo:'Home-hub', name:'מסך בית', cat:'home', type:'web', emoji:'🏡', icon:'Home-hub/icon-192.png', desc:'לוח מרכזי של כל המספרים החשובים'},
+  {repo:'My-budget-new', name:'מנהל התקציב שלי', cat:'home', type:'web', emoji:'💰', icon:'My-budget-new/icon-192.png', desc:'הוצאות והכנסות'},
+  {repo:'House-manager', name:'ניהול משק בית', cat:'home', type:'web', emoji:'🛒', icon:'House-manager/icon-192.png', desc:'קניות, מקרר ומתכונים'},
+  {repo:'Hetzi-hetzi', name:'חצי חצי', cat:'home', type:'web', emoji:'⚖️', icon:'Hetzi-hetzi/icon-192.png', desc:'הוצאות הילדים 50/50'},
+  {repo:'Ayala-save-money', name:'הקופה שלנו', cat:'home', type:'web', emoji:'🐷', icon:'Ayala-save-money/icon-192.png', desc:'דמי כיס'},
+  {repo:'Family-work', name:'מטלות הבית', cat:'home', type:'web', emoji:'🧹', icon:'Family-work/icon-192.png', desc:'מטלות וקרדיטים לילדים'},
+  {repo:'Vacation-album', name:'הזכרונות שלנו', cat:'home', type:'web', emoji:'📸', icon:'Vacation-album/icon-192.png', desc:'חופשות, הופעות ומסעדות'},
+  {repo:'Where-to-go', name:'לאן יוצאים בשבת?', cat:'home', type:'web', emoji:'🗺️', icon:'Where-to-go/icon-192.png', desc:'רעיונות לבילוי משפחתי'},
+
+  // עבודה
+  {repo:'My-Forms', name:'ממלא טפסים', cat:'work', type:'web', emoji:'📝', icon:'My-Forms/icon-192.png', desc:'שפ"ח חיפה – נוכחות, גפ"ן וטפסים'},
+  {repo:'My-Forms', path:'My-Forms/consent/', name:'טופס הסכמה להורים', cat:'work', type:'web', emoji:'✍️', icon:'My-Forms/icon-192.png', desc:'הסכמה מדעת וויתור סודיות'},
+
+  // אתרים
+  {repo:'Reminders-web', name:'סדר יום – גרסת רשת', cat:'sites', type:'web', emoji:'✅', icon:'Reminders-web/icon-192.png', desc:'צפייה ועריכה מהמחשב'},
+  {repo:'Contacts-web', name:'אנשי הקשר – גרסת רשת', cat:'sites', type:'web', emoji:'👥', icon:'Contacts-web/icon.svg', desc:'צפייה מהמחשב'},
+  {repo:'Haifa-guide', name:'מדריך חיפה', cat:'sites', type:'web', emoji:'🌊', desc:'המלצות בחיפה והסביבה'},
+  {repo:'Be-Healthy', name:'בריאות בפשטות', cat:'sites', type:'web', emoji:'🩺', desc:'הסברים רפואיים בשפה פשוטה'},
+  {repo:'streaming-app', name:'מה יש לצפות?', cat:'sites', type:'web', emoji:'📺', icon:'streaming-app/icon-192.png', desc:'תוכן בשירותי הסטרימינג'},
+
+  // משחקים
+  {repo:'Family-games', name:'ערב משחקים משפחתי', cat:'fun', type:'web', emoji:'🎲', icon:'Family-games/icon-192.png', desc:'23 משחקים'},
+  {repo:'Down-to-the-bone', name:'עד העצם', cat:'fun', type:'web', emoji:'🦴', desc:'משחק הקלפים – אונליין'},
+  {repo:'Shit-me-not', name:'חרטטן!', cat:'fun', type:'web', emoji:'🤥', icon:'Shit-me-not/icon-192.png', desc:'משחק מסיבה'},
+  {repo:'Ken-lo-ulai', name:'כן · לא · אולי', cat:'fun', type:'web', emoji:'❤️', icon:'Ken-lo-ulai/icon-192.png', desc:'משחק זוגי'},
+  {repo:'couple-game', name:'כמה אנחנו באמת מכירים?', cat:'fun', type:'web', emoji:'💞', desc:'משחק זוגי'},
+  {repo:'English-learning', name:'מילון בדרך', cat:'fun', type:'web', emoji:'🔤', icon:'English-learning/icon-192.png', desc:'לימוד אנגלית'},
+  {repo:'Addle', name:'אפליקציית אדל', cat:'fun', type:'web', emoji:'🎤', icon:'Addle/icon.svg', desc:'Hello From The Other Side'},
+
+  // ארכיון
+  {repo:'budget-manager-public', name:'מנהל התקציב (ישן)', cat:'archive', type:'web', emoji:'💰', old:true, desc:'הוחלף במנהל התקציב החדש'},
+  {repo:'Work-report', name:'משלים החתמות (ישן)', cat:'archive', type:'web', emoji:'📝', old:true, desc:'הוחלף בממלא טפסים'},
+  {repo:'My-Recipes', name:'מה יש במקרר? (ישן)', cat:'archive', type:'web', emoji:'🥕', old:true, desc:'הוחלף בניהול משק בית'},
+];
+
+// מאגרים שאינם אפליקציות ולא יוצגו תחת "חדש"
+const HIDE = new Set(['My-apps','budget-manager', `${USER}.github.io`]);
+
+// ---------- עזרים ----------
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function ago(iso){
+  if(!iso) return '';
+  const d = (Date.now() - new Date(iso)) / 86400000;
+  if(d < 1) return 'עודכן היום';
+  if(d < 2) return 'עודכן אתמול';
+  if(d < 30) return `עודכן לפני ${Math.floor(d)} ימים`;
+  if(d < 365) return `עודכן לפני ${Math.floor(d/30)} חודשים`;
+  return 'עודכן לפני יותר משנה';
+}
+function cache(key, ms, fn){
+  try{ const c = JSON.parse(localStorage.getItem(key)||'null'); if(c && Date.now()-c.t < ms) return Promise.resolve(c.v); }catch(e){}
+  return fn().then(v => { try{ localStorage.setItem(key, JSON.stringify({t:Date.now(), v})); }catch(e){} return v; })
+    .catch(() => { try{ return (JSON.parse(localStorage.getItem(key)||'null')||{}).v; }catch(e){ return undefined; } });
+}
+const getJSON = u => fetch(u).then(r => r.ok ? r.json() : Promise.reject(r.status));
+
+// ---------- מצב ----------
+let repoInfo = {};      // name -> {pushed, desc, pages}
+let releaseInfo = {};   // repo -> {date, assets:[names]}
+let filter = 'all';
+
+function card(a){
+  const info = repoInfo[a.repo] || {};
+  const rel = releaseInfo[a.repo];
+  const iconUrl = a.icon ? `${PAGES}/${a.icon}` : null;
+  const ico = iconUrl
+    ? `<div class="ico"><img src="${iconUrl}" alt="" loading="lazy" onerror="this.parentNode.textContent='${a.emoji||'📱'}'"></div>`
+    : `<div class="ico">${a.emoji||'📱'}</div>`;
+  const pill = a.old ? '<span class="pill old">ישן</span>'
+    : a.type==='web' ? '<span class="pill web">אתר</span>'
+    : a.type==='repo' ? '<span class="pill web">חדש</span>'
+    : '<span class="pill apk">' + (a.type==='garmin' ? 'גרמין' : 'אנדרואיד') + '</span>';
+  const when = ago(a.type!=='web' && rel ? rel.date : info.pushed);
+
+  let btns = '';
+  if(a.type === 'repo'){
+    btns += `<a class="btn dl" href="${GH}/${a.repo}/releases/latest" target="_blank" rel="noopener">⬇ דף ההורדות</a>`;
+  } else if(a.type === 'web'){
+    btns += `<a class="btn open" href="${PAGES}/${a.path || a.repo + '/'}" target="_blank" rel="noopener">פתיחה</a>`;
+  } else {
+    // קבצים להורדה: מה שקיים בפועל ב-release האחרון, או הרשימה הקבועה כגיבוי
+    let list = a.apks || [];
+    if(rel && rel.assets && rel.assets.length){
+      const known = Object.fromEntries(list);
+      list = rel.assets.map(n => [n, known[n] || (/wear/i.test(n) ? '⌚ לשעון' : /watchface/i.test(n) ? 'פני שעון' : 'התקנה')]);
+    }
+    for(const [file,label] of list)
+      btns += `<a class="btn dl" href="${GH}/${a.repo}/releases/download/latest/${file}">⬇ ${esc(label)}</a>`;
+    if(a.web) btns += `<a class="btn open" href="${PAGES}/${a.web}" target="_blank" rel="noopener">אתר</a>`;
+  }
+  btns += `<a class="btn ghost" href="${GH}/${a.repo}" target="_blank" rel="noopener" title="קוד המקור">{ }</a>`;
+
+  return `<div class="card">
+    <div class="top">${ico}<div><div class="name">${esc(a.name)}</div><div class="desc">${esc(a.desc||'')}</div></div></div>
+    <div class="meta">${pill}<span>${when}</span></div>
+    <div class="btns">${btns}</div>
+  </div>`;
+}
+
+function allApps(){
+  const known = new Set(APPS.map(a => a.repo));
+  const extra = Object.entries(repoInfo)
+    .filter(([n,i]) => !known.has(n) && !HIDE.has(n) && !i.fork)
+    .map(([n,i]) => ({repo:n, name:n.replace(/[-_]/g,' '), cat:'new', type: i.pages ? 'web' : 'repo', emoji:'🆕', desc:i.desc||''}));
+  return APPS.concat(extra);
+}
+
+function render(){
+  const q = $('#q').value.trim().toLowerCase();
+  const apps = allApps().filter(a =>
+    (filter==='all' || a.cat===filter) &&
+    (!q || (a.name+' '+(a.desc||'')+' '+a.repo).toLowerCase().includes(q)));
+  let html = '';
+  for(const c of CATS){
+    const list = apps.filter(a => a.cat===c.id);
+    if(!list.length) continue;
+    if(c.id==='archive' && filter==='all' && !q) continue; // הארכיון מוצג רק בלשונית שלו
+    html += `<h2>${c.title}</h2><div class="grid">${list.map(card).join('')}</div>`;
+  }
+  if(!html) html = '<div class="empty">לא נמצאו אפליקציות</div>';
+  if(filter==='all' && !q) html += `<div class="note">
+    <b>איך זה עובד?</b> הקישורים מצביעים תמיד על הגרסה האחרונה: כל עדכון שנשמר ב-GitHub מופיע כאן אוטומטית.
+    באנדרואיד: לוחצים "התקנה", פותחים את הקובץ שירד ומאשרים התקנה ממקור לא ידוע. בטלפון חדש: נכנסים לדף הזה ומתקינים הכל מחדש.
+    כל הקוד שמור ב-GitHub שלך, כך שהוא נשאר זמין גם בלי מנוי.</div>`;
+  $('#main').innerHTML = html;
+}
+
+function renderTabs(){
+  const present = new Set(allApps().map(a => a.cat));
+  const tabs = [{id:'all', title:'הכל'}].concat(CATS.filter(c => present.has(c.id)).map(c => ({id:c.id, title:c.title})));
+  $('#tabs').innerHTML = tabs.map(t => `<button class="tab ${t.id===filter?'on':''}" data-id="${t.id}">${t.title}</button>`).join('');
+}
+$('#tabs').addEventListener('click', e => {
+  const b = e.target.closest('.tab'); if(!b) return;
+  filter = b.dataset.id; renderTabs(); render();
+});
+$('#q').addEventListener('input', render);
+
+// ---------- נתונים חיים מ-GitHub ----------
+async function load(){
+  renderTabs(); render();
+  const repos = await cache('repos', 10*60*1000, () =>
+    getJSON(`https://api.github.com/users/${USER}/repos?per_page=100&sort=pushed`)
+      .then(list => list.map(r => ({n:r.name, p:r.pushed_at, d:r.description, pg:r.has_pages, f:r.fork}))));
+  if(repos) for(const r of repos) repoInfo[r.n] = {pushed:r.p, desc:r.d, pages:r.pg, fork:r.f};
+  renderTabs(); render();
+
+  const binRepos = [...new Set(APPS.filter(a => a.type!=='web').map(a => a.repo))];
+  await Promise.all(binRepos.map(async repo => {
+    const rel = await cache('rel:'+repo, 10*60*1000, () =>
+      getJSON(`https://api.github.com/repos/${USER}/${repo}/releases/tags/latest`)
+        .then(r => ({date: r.published_at || r.created_at, assets: (r.assets||[]).map(x => x.name)})));
+    if(rel) releaseInfo[repo] = rel;
+  }));
+  render();
+}
+load();
+
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
