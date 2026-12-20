@@ -51,16 +51,84 @@
   .empty{text-align:center;color:var(--muted);padding:40px 0}
   .note{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:13px;color:var(--muted);line-height:1.5;margin-top:22px}
   .note b{color:var(--ink)}
+  .icon-btn{position:absolute;top:max(16px,env(safe-area-inset-top));left:14px;background:rgba(255,255,255,.15);border:0;color:#fff;width:40px;height:40px;border-radius:12px;font-size:20px;cursor:pointer}
+  header{position:relative}
+  button.btn{border:0;cursor:pointer;font-family:inherit}
+  button.btn.ghost{border:1px solid var(--line)}
+  dialog{border:0;border-radius:18px;padding:0;width:min(440px,94vw);background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  dialog::backdrop{background:rgba(15,23,42,.55)}
+  dialog form{padding:18px;display:flex;flex-direction:column;gap:12px}
+  dialog h3{margin:0;font-size:18px}
+  dialog .fld{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:5px}
+  dialog label{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:5px}
+  dialog input,dialog textarea,dialog select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+  dialog textarea{min-height:64px;resize:vertical}
+  .icon-row{display:flex;gap:12px;align-items:center}
+  .icon-row .ico{width:64px;height:64px;font-size:34px;border-radius:16px}
+  .icon-opts{display:flex;flex-direction:column;gap:6px;flex:1}
+  .icon-opts .row{display:flex;gap:6px}
+  .icon-opts .btn{flex:1;font-size:13px;padding:8px}
+  .icon-opts input{padding:7px 10px;font-size:15px}
+  .dlg-btns{display:flex;gap:8px;margin-top:4px}
+  .dlg-btns .btn{flex:1;padding:11px}
+  .btn.link{background:none;color:var(--muted);font-weight:500;flex:0 0 auto;text-decoration:underline}
+  .help{font-size:13px;color:var(--muted);line-height:1.55;margin:0}
+  .help a{color:var(--accent)}
+  #s-msg{font-size:13px;color:#dc2626;min-height:1em}
+  #toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,30px);opacity:0;background:#0f172a;color:#fff;padding:11px 16px;border-radius:12px;font-size:14px;transition:.25s;z-index:50;pointer-events:none;max-width:90vw;text-align:center}
+  #toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
 </head>
 <body>
 <header>
+  <button class="icon-btn" id="settings-btn" title="הגדרות">⚙️</button>
   <h1>📦 האפליקציות שלי</h1>
   <p>כל מה שבנינו, תמיד בגרסה האחרונה</p>
   <input class="search" id="q" type="search" placeholder="חיפוש אפליקציה…" autocomplete="off">
 </header>
 <nav class="tabs" id="tabs"></nav>
 <main id="main"></main>
+
+<dialog id="edit"><form method="dialog">
+  <h3 id="e-title">עריכה</h3>
+  <label>שם<input id="e-name" maxlength="40"></label>
+  <label>תיאור<textarea id="e-desc" maxlength="120"></textarea></label>
+  <label>קטגוריה<select id="e-cat"></select></label>
+  <div class="fld">אייקון
+    <div class="icon-row">
+      <div class="ico" id="e-prev"></div>
+      <div class="icon-opts">
+        <div class="row">
+          <button type="button" class="btn ghost" id="e-auto">מהאפליקציה</button>
+          <label class="btn ghost" style="flex-direction:row;justify-content:center;color:var(--ink);font-size:13px">העלאת תמונה<input type="file" id="e-file" accept="image/*" hidden></label>
+        </div>
+        <input id="e-emoji" placeholder="או אימוג'י, למשל 💊" maxlength="4">
+      </div>
+    </div>
+  </div>
+  <div class="dlg-btns">
+    <button class="btn open" id="e-save">שמירה</button>
+    <button type="button" class="btn ghost" id="e-cancel">ביטול</button>
+  </div>
+  <button type="button" class="btn link" id="e-reset">החזרה לברירת המחדל</button>
+</form></dialog>
+
+<dialog id="settings"><form method="dialog">
+  <h3>⚙️ חיבור ל-GitHub</h3>
+  <p class="help">כדי שעריכות יישמרו בכל המכשירים, הדף שומר אותן בקובץ במאגר My-apps. לשם כך צריך מפתח גישה חד-פעמי:<br>
+  1. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">יצירת מפתח חדש ב-GitHub</a><br>
+  2. ב-Repository access לבחור <b>Only select repositories</b> ← <b>My-apps</b><br>
+  3. ב-Permissions ← Repository ← <b>Contents</b>: Read and write<br>
+  4. Generate token, להעתיק ולהדביק כאן.<br>
+  המפתח נשמר רק במכשיר הזה ומאפשר גישה למאגר My-apps בלבד.</p>
+  <label>מפתח גישה<input id="s-token" type="password" autocomplete="off" dir="ltr" placeholder="github_pat_…"></label>
+  <div id="s-msg"></div>
+  <div class="dlg-btns">
+    <button class="btn open" id="s-save">שמירה</button>
+    <button type="button" class="btn ghost" id="s-cancel">ביטול</button>
+  </div>
+</form></dialog>
+<div id="toast"></div>
 
 <script>
 const USER = 'ilanshahaf-droid';
@@ -142,6 +210,8 @@ const APPS = [
 
 // מאגרים שאינם אפליקציות ולא יוצגו תחת "חדש"
 const HIDE = new Set(['My-apps','budget-manager', `${USER}.github.io`]);
+const HUB_REPO = 'My-apps';
+const RAW = repo => `https://raw.githubusercontent.com/${USER}/${repo}/HEAD/`;
 
 // ---------- עזרים ----------
 const $ = s => document.querySelector(s);
@@ -155,28 +225,244 @@ function ago(iso){
   if(d < 365) return `עודכן לפני ${Math.floor(d/30)} חודשים`;
   return 'עודכן לפני יותר משנה';
 }
+function lsGet(k, d){ try{ const v = JSON.parse(localStorage.getItem(k)); return v ?? d; }catch(e){ return d; } }
+function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 function cache(key, ms, fn){
-  try{ const c = JSON.parse(localStorage.getItem(key)||'null'); if(c && Date.now()-c.t < ms) return Promise.resolve(c.v); }catch(e){}
-  return fn().then(v => { try{ localStorage.setItem(key, JSON.stringify({t:Date.now(), v})); }catch(e){} return v; })
-    .catch(() => { try{ return (JSON.parse(localStorage.getItem(key)||'null')||{}).v; }catch(e){ return undefined; } });
+  const c = lsGet(key, null);
+  if(c && Date.now()-c.t < ms) return Promise.resolve(c.v);
+  return fn().then(v => { lsSet(key, {t:Date.now(), v}); return v; })
+    .catch(() => (lsGet(key, null)||{}).v);
 }
 const getJSON = u => fetch(u).then(r => r.ok ? r.json() : Promise.reject(r.status));
+const getText = u => fetch(u).then(r => r.ok ? r.text() : Promise.reject(r.status));
+const parseXML = t => { const d = new DOMParser().parseFromString(t, 'application/xml'); if(d.querySelector('parsererror')) throw 'xml'; return d; };
+const keyOf = a => a.path || a.repo;
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 3200);
+}
+
+// ---------- ציור האייקון של אפליקציית אנדרואיד מתוך קובצי ה-XML שלה ----------
+let gradSeq = 0;
+function andColor(v, colors){
+  if(!v) return null;
+  v = v.trim();
+  if(v.startsWith('@color/')) v = colors[v.slice(7)] || null;
+  else if(v.startsWith('@android:color/')) v = ({white:'#FFFFFF', black:'#000000', transparent:'#00000000'})[v.slice(15)] || null;
+  if(!v || v[0] !== '#') return null;
+  let h = v.slice(1), a = 1;
+  if(h.length === 3) h = h.split('').map(c => c+c).join('');
+  else if(h.length === 4){ a = parseInt(h[0]+h[0],16)/255; h = h.slice(1).split('').map(c => c+c).join(''); }
+  else if(h.length === 8){ a = parseInt(h.slice(0,2),16)/255; h = h.slice(2); }
+  const r = parseInt(h.slice(0,2),16), g = parseInt(h.slice(2,4),16), b = parseInt(h.slice(4,6),16);
+  return `rgba(${r},${g},${b},${+a.toFixed(3)})`;
+}
+const A = (el, n) => el.getAttribute('android:'+n) ?? el.getAttribute(n);
+
+function gradientSvg(g, colors, defs){
+  const id = 'g' + (++gradSeq);
+  const type = A(g,'type') || 'linear';
+  let stops = [...g.children].filter(c => c.localName === 'item')
+    .map(it => [parseFloat(A(it,'offset')||0), andColor(A(it,'color'), colors)]);
+  if(!stops.length){
+    const sc = andColor(A(g,'startColor'), colors), cc = andColor(A(g,'centerColor'), colors), ec = andColor(A(g,'endColor'), colors);
+    stops = cc ? [[0,sc],[.5,cc],[1,ec]] : [[0,sc],[1,ec]];
+  }
+  const st = stops.map(([o,c]) => `<stop offset="${o}" stop-color="${c||'#000'}"/>`).join('');
+  if(type === 'radial'){
+    defs.push(`<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${A(g,'centerX')||0}" cy="${A(g,'centerY')||0}" r="${A(g,'gradientRadius')||1}">${st}</radialGradient>`);
+  } else {
+    defs.push(`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${A(g,'startX')||0}" y1="${A(g,'startY')||0}" x2="${A(g,'endX')||0}" y2="${A(g,'endY')||0}">${st}</linearGradient>`);
+  }
+  return `url(#${id})`;
+}
+
+function vectorNode(el, colors, defs){
+  let out = '', clips = 0;
+  for(const c of el.children){
+    if(c.localName === 'group'){
+      const px = +(A(c,'pivotX')||0), py = +(A(c,'pivotY')||0);
+      const tx = +(A(c,'translateX')||0), ty = +(A(c,'translateY')||0);
+      const sx = A(c,'scaleX') ?? 1, sy = A(c,'scaleY') ?? 1, r = A(c,'rotation') || 0;
+      out += `<g transform="translate(${tx+px},${ty+py}) rotate(${r}) scale(${sx},${sy}) translate(${-px},${-py})">${vectorNode(c, colors, defs)}</g>`;
+    } else if(c.localName === 'clip-path'){
+      // החיתוך חל על כל מה שבא אחריו באותה קבוצה
+      const id = 'c' + (++gradSeq);
+      defs.push(`<clipPath id="${id}"><path d="${A(c,'pathData')}"/></clipPath>`);
+      out += `<g clip-path="url(#${id})">`; clips++;
+    } else if(c.localName === 'path'){
+      let fill = andColor(A(c,'fillColor'), colors), stroke = andColor(A(c,'strokeColor'), colors);
+      for(const at of c.children){
+        if(at.localName !== 'attr') continue;
+        const gr = at.querySelector('gradient') || at.children[0];
+        const nm = at.getAttribute('name') || '';
+        if(gr && nm.endsWith('fillColor')) fill = gradientSvg(gr, colors, defs);
+        if(gr && nm.endsWith('strokeColor')) stroke = gradientSvg(gr, colors, defs);
+      }
+      const parts = [`d="${A(c,'pathData')}"`, `fill="${fill||'none'}"`];
+      if(A(c,'fillType') === 'evenOdd') parts.push('fill-rule="evenodd"');
+      if(A(c,'fillAlpha')) parts.push(`fill-opacity="${A(c,'fillAlpha')}"`);
+      if(stroke){
+        parts.push(`stroke="${stroke}"`, `stroke-width="${A(c,'strokeWidth')||1}"`);
+        if(A(c,'strokeLineCap')) parts.push(`stroke-linecap="${A(c,'strokeLineCap').toLowerCase()}"`);
+        if(A(c,'strokeLineJoin')) parts.push(`stroke-linejoin="${A(c,'strokeLineJoin').toLowerCase()}"`);
+        if(A(c,'strokeAlpha')) parts.push(`stroke-opacity="${A(c,'strokeAlpha')}"`);
+      }
+      out += `<path ${parts.join(' ')}/>`;
+    }
+  }
+  return out + '</g>'.repeat(clips);
+}
+
+// ממיר drawable בודד לקטע SVG בגודל 108×108
+function drawableSvg(doc, colors, defs){
+  const root = doc.documentElement;
+  if(root.localName === 'vector'){
+    const vw = +A(root,'viewportWidth') || 108, vh = +A(root,'viewportHeight') || 108;
+    return `<g transform="scale(${108/vw},${108/vh})">${vectorNode(root, colors, defs)}</g>`;
+  }
+  if(root.localName === 'shape'){
+    const solid = root.querySelector('solid'), g = root.querySelector('gradient');
+    if(g){
+      const id = 'g' + (++gradSeq), ang = (+(A(g,'angle')||0)) * Math.PI/180;
+      const cx = Math.cos(ang)/2, sy = Math.sin(ang)/2;
+      const cc = A(g,'centerColor');
+      const st = (cc ? [[0,A(g,'startColor')],[.5,cc],[1,A(g,'endColor')]] : [[0,A(g,'startColor')],[1,A(g,'endColor')]])
+        .map(([o,c]) => `<stop offset="${o}" stop-color="${andColor(c, colors)||'#000'}"/>`).join('');
+      defs.push(`<linearGradient id="${id}" x1="${.5-cx}" y1="${.5+sy}" x2="${.5+cx}" y2="${.5-sy}">${st}</linearGradient>`);
+      return `<rect width="108" height="108" fill="url(#${id})"/>`;
+    }
+    if(solid) return `<rect width="108" height="108" fill="${andColor(A(solid,'color'), colors)||'#fff'}"/>`;
+  }
+  if(root.localName === 'color') return `<rect width="108" height="108" fill="${andColor(A(root,'color'), colors)||'#fff'}"/>`;
+  return '';
+}
+
+async function androidMeta(repo){
+  const base = RAW(repo) + 'app/src/main/res/';
+  const meta = {android:true};
+  // השם: התווית שבקובץ המניפסט, או המחרוזת שהיא מפנה אליה
+  let label = '@string/app_name';
+  try{
+    const man = await getText(RAW(repo) + 'app/src/main/AndroidManifest.xml');
+    const m = man.match(/<application[\s\S]*?android:label="([^"]+)"/);
+    if(m) label = m[1];
+  }catch(e){}
+  if(label.startsWith('@string/')){
+    try{
+      const strings = await getText(base + 'values/strings.xml');
+      const k = label.slice(8).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const m = strings.match(new RegExp(`name="${k}"[^>]*>([^<]*)<`));
+      if(m) meta.name = m[1].replace(/\\(['"])/g, '$1').trim();
+    }catch(e){}
+  } else meta.name = label;
+  try{
+    let colors = {};
+    try{
+      const cx = parseXML(await getText(base + 'values/colors.xml'));
+      for(const c of cx.querySelectorAll('color')) colors[c.getAttribute('name')] = c.textContent.trim();
+    }catch(e){}
+    const ad = parseXML(await getText(base + 'mipmap-anydpi-v26/ic_launcher.xml'));
+    const defs = [];
+    const layer = async tag => {
+      const el = ad.querySelector(tag); if(!el) return '';
+      const ref = A(el,'drawable') || '';
+      if(ref.startsWith('@color/') || ref[0] === '#') return `<rect width="108" height="108" fill="${andColor(ref, colors)}"/>`;
+      if(!ref.startsWith('@drawable/')) return '';
+      const nm = ref.slice(10);
+      for(const dir of ['drawable', 'drawable-v24', 'drawable-anydpi', 'drawable-nodpi']){
+        try{ return drawableSvg(parseXML(await getText(`${base}${dir}/${nm}.xml`)), colors, defs); }catch(e){}
+      }
+      return '';
+    };
+    const bg = await layer('background'), fg = await layer('foreground');
+    if(bg || fg){
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72"><defs>${defs.join('')}</defs>${bg}${fg}</svg>`;
+      meta.icon = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+  }catch(e){}
+  if(!meta.icon){
+    for(const f of ['mipmap-xxxhdpi/ic_launcher.png', 'mipmap-xxhdpi/ic_launcher.png', 'mipmap-xxxhdpi/ic_launcher.webp']){
+      try{ const r = await fetch(base + f, {method:'HEAD'}); if(r.ok){ meta.icon = base + f; break; } }catch(e){}
+    }
+  }
+  if(!meta.name && !meta.icon) throw 'not android';
+  return meta;
+}
+
+async function webMeta(path){
+  const url = `${PAGES}/${path}`;
+  const html = await getText(url);
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const meta = {name: (doc.querySelector('title')?.textContent || '').trim()};
+  const md = doc.querySelector('meta[name="description"]'); if(md) meta.desc = md.content;
+  const man = doc.querySelector('link[rel="manifest"]');
+  if(man){
+    try{
+      const mu = new URL(man.getAttribute('href'), url).href;
+      const m = await getJSON(mu);
+      meta.name = m.name || m.short_name || meta.name;
+      if(m.description) meta.desc = m.description;
+      const icons = (m.icons || []).filter(i => !/monochrome/.test(i.purpose||''));
+      const pick = icons.find(i => /192/.test(i.sizes||'')) || icons.find(i => /svg/.test(i.type||'') || /\.svg$/.test(i.src)) || icons[0];
+      if(pick) meta.icon = new URL(pick.src, mu).href;
+    }catch(e){}
+  }
+  if(!meta.icon){
+    const l = doc.querySelector('link[rel="apple-touch-icon"], link[rel="icon"]');
+    if(l) meta.icon = new URL(l.getAttribute('href'), url).href;
+  }
+  // כותרת ארוכה ("שם – תיאור") – לוקחים את החלק הראשון
+  if(meta.name && meta.name.length > 32) meta.name = meta.name.split(/\s[–\-|·]\s/)[0];
+  return meta;
+}
 
 // ---------- מצב ----------
 let repoInfo = {};      // name -> {pushed, desc, pages}
 let releaseInfo = {};   // repo -> {date, assets:[names]}
+let auto = {};          // key -> {name, icon, desc, android}
+let overrides = {};     // key -> {name, desc, cat, icon, emoji}  (מהקובץ overrides.json במאגר)
+let pending = lsGet('ov-pending', {}); // עריכות שנשמרו במכשיר ועוד לא הופיעו בקובץ
 let filter = 'all';
 
+const ovOf = a => ({...(overrides[keyOf(a)]||{}), ...(pending[keyOf(a)]||{})});
+
+function view(a){
+  const ov = ovOf(a), au = auto[keyOf(a)] || {};
+  const isNew = a.cat === 'new';
+  let icon = ov.icon || null;
+  if(!icon && !ov.emoji){
+    if(a.type === 'apk' && au.icon) icon = au.icon;            // אנדרואיד: האייקון האמיתי של האפליקציה
+    else if(a.icon) icon = `${PAGES}/${a.icon}`;
+    else if(au.icon) icon = au.icon;
+  }
+  return {
+    name: ov.name || (isNew && au.name) || a.name,
+    desc: ov.desc ?? ((isNew && au.desc) || a.desc || ''),
+    cat: ov.cat || a.cat,
+    emoji: ov.emoji || a.emoji || '📱',
+    icon,
+  };
+}
+
+function assetLabel(n){
+  if(/wear/i.test(n)) return '⌚ לשעון';
+  if(/watchface/i.test(n)) return 'פני שעון';
+  if(/windows|\.exe$|\.msi$/i.test(n)) return '🪟 למחשב';
+  if(/\.apk$/i.test(n)) return 'התקנה';
+  return n;
+}
+
 function card(a){
+  const v = view(a);
   const info = repoInfo[a.repo] || {};
   const rel = releaseInfo[a.repo];
-  const iconUrl = a.icon ? `${PAGES}/${a.icon}` : null;
-  const ico = iconUrl
-    ? `<div class="ico"><img src="${iconUrl}" alt="" loading="lazy" onerror="this.parentNode.textContent='${a.emoji||'📱'}'"></div>`
-    : `<div class="ico">${a.emoji||'📱'}</div>`;
-  const pill = a.old ? '<span class="pill old">ישן</span>'
+  const ico = v.icon
+    ? `<div class="ico"><img src="${esc(v.icon)}" alt="" loading="lazy" onerror="this.parentNode.textContent='${esc(v.emoji)}'"></div>`
+    : `<div class="ico">${esc(v.emoji)}</div>`;
+  const pill = a.old || v.cat==='archive' ? '<span class="pill old">ישן</span>'
     : a.type==='web' ? '<span class="pill web">אתר</span>'
-    : a.type==='repo' ? '<span class="pill web">חדש</span>'
+    : a.type==='repo' ? '<span class="pill web">קוד</span>'
     : '<span class="pill apk">' + (a.type==='garmin' ? 'גרמין' : 'אנדרואיד') + '</span>';
   const when = ago(a.type!=='web' && rel ? rel.date : info.pushed);
 
@@ -186,41 +472,47 @@ function card(a){
   } else if(a.type === 'web'){
     btns += `<a class="btn open" href="${PAGES}/${a.path || a.repo + '/'}" target="_blank" rel="noopener">פתיחה</a>`;
   } else {
-    // קבצים להורדה: מה שקיים בפועל ב-release האחרון, או הרשימה הקבועה כגיבוי
     let list = a.apks || [];
     if(rel && rel.assets && rel.assets.length){
       const known = Object.fromEntries(list);
-      list = rel.assets.map(n => [n, known[n] || (/wear/i.test(n) ? '⌚ לשעון' : /watchface/i.test(n) ? 'פני שעון' : 'התקנה')]);
+      list = rel.assets.map(n => [n, known[n] || assetLabel(n)]);
     }
+    if(!list.length) btns += `<a class="btn dl" href="${GH}/${a.repo}/releases/latest" target="_blank" rel="noopener">⬇ דף ההורדות</a>`;
     for(const [file,label] of list)
       btns += `<a class="btn dl" href="${GH}/${a.repo}/releases/download/latest/${file}">⬇ ${esc(label)}</a>`;
     if(a.web) btns += `<a class="btn open" href="${PAGES}/${a.web}" target="_blank" rel="noopener">אתר</a>`;
   }
+  btns += `<button class="btn ghost" data-edit="${esc(keyOf(a))}" title="עריכה">✏️</button>`;
   btns += `<a class="btn ghost" href="${GH}/${a.repo}" target="_blank" rel="noopener" title="קוד המקור">{ }</a>`;
 
   return `<div class="card">
-    <div class="top">${ico}<div><div class="name">${esc(a.name)}</div><div class="desc">${esc(a.desc||'')}</div></div></div>
+    <div class="top">${ico}<div><div class="name">${esc(v.name)}</div><div class="desc">${esc(v.desc)}</div></div></div>
     <div class="meta">${pill}<span>${when}</span></div>
     <div class="btns">${btns}</div>
   </div>`;
 }
 
-function allApps(){
+function newApps(){
   const known = new Set(APPS.map(a => a.repo));
-  const extra = Object.entries(repoInfo)
+  return Object.entries(repoInfo)
     .filter(([n,i]) => !known.has(n) && !HIDE.has(n) && !i.fork)
-    .map(([n,i]) => ({repo:n, name:n.replace(/[-_]/g,' '), cat:'new', type: i.pages ? 'web' : 'repo', emoji:'🆕', desc:i.desc||''}));
-  return APPS.concat(extra);
+    .map(([n,i]) => {
+      const au = auto[n] || {};
+      const base = {repo:n, name:n.replace(/[-_]/g,' '), cat:'new', emoji:'🆕', desc:i.desc||''};
+      if(au.android) return {...base, type:'apk', apks:[], web: i.pages ? n + '/' : null};
+      return {...base, type: i.pages ? 'web' : 'repo'};
+    });
 }
+const allApps = () => APPS.concat(newApps());
 
 function render(){
   const q = $('#q').value.trim().toLowerCase();
-  const apps = allApps().filter(a =>
-    (filter==='all' || a.cat===filter) &&
-    (!q || (a.name+' '+(a.desc||'')+' '+a.repo).toLowerCase().includes(q)));
+  const apps = allApps().map(a => [a, view(a)]).filter(([a,v]) =>
+    (filter==='all' || v.cat===filter) &&
+    (!q || (v.name+' '+v.desc+' '+a.repo).toLowerCase().includes(q)));
   let html = '';
   for(const c of CATS){
-    const list = apps.filter(a => a.cat===c.id);
+    const list = apps.filter(([a,v]) => v.cat===c.id).map(([a]) => a);
     if(!list.length) continue;
     if(c.id==='archive' && filter==='all' && !q) continue; // הארכיון מוצג רק בלשונית שלו
     html += `<h2>${c.title}</h2><div class="grid">${list.map(card).join('')}</div>`;
@@ -228,13 +520,14 @@ function render(){
   if(!html) html = '<div class="empty">לא נמצאו אפליקציות</div>';
   if(filter==='all' && !q) html += `<div class="note">
     <b>איך זה עובד?</b> הקישורים מצביעים תמיד על הגרסה האחרונה: כל עדכון שנשמר ב-GitHub מופיע כאן אוטומטית.
+    אפליקציה חדשה מקבלת לבד את השם והאייקון שלה, ואפשר לשנות אותם בכפתור ✏️.
     באנדרואיד: לוחצים "התקנה", פותחים את הקובץ שירד ומאשרים התקנה ממקור לא ידוע. בטלפון חדש: נכנסים לדף הזה ומתקינים הכל מחדש.
     כל הקוד שמור ב-GitHub שלך, כך שהוא נשאר זמין גם בלי מנוי.</div>`;
   $('#main').innerHTML = html;
 }
 
 function renderTabs(){
-  const present = new Set(allApps().map(a => a.cat));
+  const present = new Set(allApps().map(a => view(a).cat));
   const tabs = [{id:'all', title:'הכל'}].concat(CATS.filter(c => present.has(c.id)).map(c => ({id:c.id, title:c.title})));
   $('#tabs').innerHTML = tabs.map(t => `<button class="tab ${t.id===filter?'on':''}" data-id="${t.id}">${t.title}</button>`).join('');
 }
@@ -243,23 +536,169 @@ $('#tabs').addEventListener('click', e => {
   filter = b.dataset.id; renderTabs(); render();
 });
 $('#q').addEventListener('input', render);
+const refresh = () => { renderTabs(); render(); };
+
+// ---------- שמירה ב-GitHub (קובץ overrides.json במאגר My-apps) ----------
+const tokenOf = () => lsGet('gh-token', '');
+function b64utf8(str){
+  const bytes = new TextEncoder().encode(str); let bin = '';
+  for(let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+function unb64utf8(b){
+  const bin = atob(b.replace(/\n/g,'')); const bytes = new Uint8Array(bin.length);
+  for(let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+async function loadOverrides(){
+  try{
+    const h = {Accept:'application/vnd.github+json'}; const t = tokenOf(); if(t) h.Authorization = 'Bearer ' + t;
+    const r = await fetch(`https://api.github.com/repos/${USER}/${HUB_REPO}/contents/overrides.json?ref=main&t=${Date.now()}`, {headers:h, cache:'no-store'});
+    if(r.status === 404){ overrides = {}; }
+    else if(r.ok){ const j = await r.json(); overrides = JSON.parse(unb64utf8(j.content)); }
+    else throw r.status;
+  }catch(e){
+    try{ overrides = await getJSON('overrides.json?t=' + Date.now()); }catch(e2){}
+  }
+  // עריכות מקומיות שכבר הגיעו לקובץ – לא צריך יותר
+  for(const k of Object.keys(pending)) if(JSON.stringify(overrides[k]||{}) === JSON.stringify(pending[k]||{})) delete pending[k];
+  lsSet('ov-pending', pending);
+}
+async function saveOverrides(key, value){
+  pending[key] = value; lsSet('ov-pending', pending); refresh();
+  const t = tokenOf();
+  if(!t){ toast('נשמר במכשיר הזה. לשמירה בכל המכשירים: ⚙️ חיבור ל-GitHub'); return; }
+  const api = `https://api.github.com/repos/${USER}/${HUB_REPO}/contents/overrides.json`;
+  const h = {Authorization:'Bearer ' + t, Accept:'application/vnd.github+json'};
+  for(let attempt = 0; attempt < 2; attempt++){
+    let sha, cur = {};
+    const g = await fetch(api + '?ref=main&t=' + Date.now(), {headers:h, cache:'no-store'});
+    if(g.ok){ const j = await g.json(); sha = j.sha; try{ cur = JSON.parse(unb64utf8(j.content)); }catch(e){} }
+    else if(g.status !== 404){ toast('שגיאה בחיבור ל-GitHub (' + g.status + '). נשמר במכשיר בלבד'); return; }
+    const next = {...cur, ...Object.fromEntries(Object.entries(pending))};
+    for(const k of Object.keys(next)) if(!next[k] || !Object.keys(next[k]).length) delete next[k];
+    const body = {message: `עריכת "${value.name || key}" בדף האפליקציות`, content: b64utf8(JSON.stringify(next, null, 2) + '\n'), branch:'main'};
+    if(sha) body.sha = sha;
+    const p = await fetch(api, {method:'PUT', headers:{...h, 'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    if(p.ok){ overrides = next; pending = {}; lsSet('ov-pending', pending); toast('✓ נשמר בכל המכשירים'); refresh(); return; }
+    if(p.status !== 409) { toast('השמירה ב-GitHub נכשלה (' + p.status + '). נשמר במכשיר בלבד'); return; }
+  }
+}
+
+// ---------- חלון העריכה ----------
+let editing = null, editIcon = null;
+function resizeImage(file){
+  return new Promise((res, rej) => {
+    const img = new Image(); const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const S = 192, c = document.createElement('canvas'); c.width = c.height = S;
+      const k = Math.max(S / img.width, S / img.height), w = img.width * k, h = img.height * k;
+      c.getContext('2d').drawImage(img, (S - w) / 2, (S - h) / 2, w, h);
+      URL.revokeObjectURL(url); res(c.toDataURL('image/png'));
+    };
+    img.onerror = rej; img.src = url;
+  });
+}
+function iconPreview(){
+  const v = editing ? view(editing) : {};
+  const em = $('#e-emoji').value.trim();
+  const src = editIcon === 'auto' ? (auto[keyOf(editing)]?.icon || (editing.icon ? `${PAGES}/${editing.icon}` : null))
+    : editIcon === 'emoji' ? null : editIcon;
+  $('#e-prev').innerHTML = src ? `<img src="${esc(src)}" alt="">` : esc(em || v.emoji);
+}
+function openEdit(key){
+  const a = allApps().find(x => keyOf(x) === key); if(!a) return;
+  editing = a; const v = view(a), ov = ovOf(a);
+  $('#e-title').textContent = 'עריכת ' + v.name;
+  $('#e-name').value = v.name;
+  $('#e-desc').value = v.desc;
+  $('#e-cat').innerHTML = CATS.map(c => `<option value="${c.id}" ${c.id===v.cat?'selected':''}>${c.title}</option>`).join('');
+  $('#e-emoji').value = ov.emoji || '';
+  editIcon = ov.icon || (ov.emoji ? 'emoji' : 'auto');
+  $('#e-auto').disabled = !(auto[key]?.icon || a.icon);
+  iconPreview();
+  $('#edit').showModal();
+}
+$('#main').addEventListener('click', e => { const b = e.target.closest('[data-edit]'); if(b) openEdit(b.dataset.edit); });
+$('#e-auto').onclick = () => { editIcon = 'auto'; $('#e-emoji').value = ''; iconPreview(); };
+$('#e-file').onchange = async e => {
+  const f = e.target.files[0]; if(!f) return;
+  try{ editIcon = await resizeImage(f); $('#e-emoji').value = ''; iconPreview(); }catch(err){ toast('לא הצלחתי לקרוא את התמונה'); }
+  e.target.value = '';
+};
+$('#e-emoji').oninput = () => { if($('#e-emoji').value.trim()) editIcon = 'emoji'; iconPreview(); };
+$('#e-reset').onclick = () => {
+  if(!editing) return;
+  const key = keyOf(editing);
+  $('#edit').close();
+  saveOverrides(key, {});
+};
+$('#e-save').onclick = e => {
+  e.preventDefault(); if(!editing) return;
+  const a = editing, key = keyOf(a), au = auto[key] || {};
+  const baseName = a.cat === 'new' ? (au.name || a.name) : a.name;
+  const baseDesc = a.cat === 'new' ? (au.desc || a.desc || '') : (a.desc || '');
+  const val = {};
+  const nm = $('#e-name').value.trim(), ds = $('#e-desc').value.trim(), ct = $('#e-cat').value, em = $('#e-emoji').value.trim();
+  if(nm && nm !== baseName) val.name = nm;
+  if(ds !== baseDesc) val.desc = ds;
+  if(ct !== a.cat) val.cat = ct;
+  if(editIcon === 'emoji' && em) val.emoji = em;
+  else if(editIcon && editIcon !== 'auto' && editIcon !== 'emoji') val.icon = editIcon;
+  $('#edit').close();
+  saveOverrides(key, val);
+};
+$('#e-cancel').onclick = () => $('#edit').close();
+
+// ---------- הגדרות: חיבור ל-GitHub ----------
+$('#settings-btn').onclick = () => { $('#s-token').value = tokenOf(); $('#s-msg').textContent = ''; $('#settings').showModal(); };
+$('#s-cancel').onclick = () => $('#settings').close();
+$('#s-save').onclick = async e => {
+  e.preventDefault();
+  const t = $('#s-token').value.trim();
+  if(!t){ lsSet('gh-token', ''); $('#settings').close(); toast('החיבור ל-GitHub הוסר מהמכשיר'); return; }
+  $('#s-msg').textContent = 'בודק…';
+  const r = await fetch(`https://api.github.com/repos/${USER}/${HUB_REPO}`, {headers:{Authorization:'Bearer ' + t}});
+  const j = r.ok ? await r.json() : null;
+  if(!j || !(j.permissions && j.permissions.push)){ $('#s-msg').textContent = 'המפתח לא מאפשר כתיבה למאגר My-apps. בדוק את ההרשאות ונסה שוב.'; return; }
+  lsSet('gh-token', t); $('#settings').close(); toast('✓ מחובר. עריכות יישמרו בכל המכשירים');
+  if(Object.keys(pending).length){ const [k, v] = Object.entries(pending)[0]; saveOverrides(k, v); }
+};
 
 // ---------- נתונים חיים מ-GitHub ----------
+async function loadRelease(repo){
+  const rel = await cache('rel:'+repo, 10*60*1000, () =>
+    getJSON(`https://api.github.com/repos/${USER}/${repo}/releases/tags/latest`)
+      .then(r => ({date: r.published_at || r.created_at, assets: (r.assets||[]).map(x => x.name)})));
+  if(rel) releaseInfo[repo] = rel;
+}
+async function detect(a){
+  const key = keyOf(a);
+  const isAndroid = a.type === 'apk' || a.cat === 'new';
+  const meta = await cache('meta3:'+key, 24*60*60*1000, async () => {
+    if(a.type === 'garmin') throw 'skip';
+    if(isAndroid){ try{ return await androidMeta(a.repo); }catch(e){ if(a.type === 'apk') throw e; } }
+    if(a.type === 'web' || repoInfo[a.repo]?.pages) return await webMeta(a.path || a.repo + '/');
+    throw 'none';
+  });
+  if(meta) auto[key] = meta;
+}
 async function load(){
-  renderTabs(); render();
+  refresh();
   const repos = await cache('repos', 10*60*1000, () =>
     getJSON(`https://api.github.com/users/${USER}/repos?per_page=100&sort=pushed`)
       .then(list => list.map(r => ({n:r.name, p:r.pushed_at, d:r.description, pg:r.has_pages, f:r.fork}))));
   if(repos) for(const r of repos) repoInfo[r.n] = {pushed:r.p, desc:r.d, pages:r.pg, fork:r.f};
-  renderTabs(); render();
+  await loadOverrides();
+  refresh();
 
-  const binRepos = [...new Set(APPS.filter(a => a.type!=='web').map(a => a.repo))];
-  await Promise.all(binRepos.map(async repo => {
-    const rel = await cache('rel:'+repo, 10*60*1000, () =>
-      getJSON(`https://api.github.com/repos/${USER}/${repo}/releases/tags/latest`)
-        .then(r => ({date: r.published_at || r.created_at, assets: (r.assets||[]).map(x => x.name)})));
-    if(rel) releaseInfo[repo] = rel;
-  }));
+  // שם ואייקון אוטומטיים: לאפליקציות החדשות ולאפליקציות האנדרואיד
+  const targets = allApps().filter(a => a.cat === 'new' || a.type === 'apk' || !a.icon);
+  await Promise.all(targets.map(a => detect(a).catch(() => {})));
+  refresh();
+
+  const binRepos = [...new Set(allApps().filter(a => a.type === 'apk' || a.type === 'garmin').map(a => a.repo))];
+  await Promise.all(binRepos.map(loadRelease));
   render();
 }
 load();
