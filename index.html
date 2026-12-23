@@ -471,6 +471,7 @@ function card(a){
     btns += `<a class="btn dl" href="${GH}/${a.repo}/releases/latest" target="_blank" rel="noopener">⬇ דף ההורדות</a>`;
   } else if(a.type === 'web'){
     btns += `<a class="btn open" href="${PAGES}/${a.path || a.repo + '/'}" target="_blank" rel="noopener">פתיחה</a>`;
+    btns += `<button class="btn dl" data-html="${esc(a.path || a.repo + '/')}" data-repo="${esc(a.repo)}" title="הורדת קובץ האפליקציה">⬇ HTML</button>`;
   } else {
     let list = a.apks || [];
     if(rel && rel.assets && rel.assets.length){
@@ -480,7 +481,11 @@ function card(a){
     if(!list.length) btns += `<a class="btn dl" href="${GH}/${a.repo}/releases/latest" target="_blank" rel="noopener">⬇ דף ההורדות</a>`;
     for(const [file,label] of list)
       btns += `<a class="btn dl" href="${GH}/${a.repo}/releases/download/latest/${file}">⬇ ${esc(label)}</a>`;
-    if(a.web) btns += `<a class="btn open" href="${PAGES}/${a.web}" target="_blank" rel="noopener">אתר</a>`;
+    if(a.web){
+      btns += `<a class="btn open" href="${PAGES}/${a.web}" target="_blank" rel="noopener">אתר</a>`;
+      const wr = a.web.split('/')[0];
+      btns += `<button class="btn dl" data-html="${esc(a.web)}" data-repo="${esc(wr)}" title="הורדת קובץ האתר">⬇ HTML</button>`;
+    }
   }
   btns += `<button class="btn ghost" data-edit="${esc(keyOf(a))}" title="עריכה">✏️</button>`;
   btns += `<a class="btn ghost" href="${GH}/${a.repo}" target="_blank" rel="noopener" title="קוד המקור">{ }</a>`;
@@ -620,6 +625,30 @@ function openEdit(key){
   $('#edit').showModal();
 }
 $('#main').addEventListener('click', e => { const b = e.target.closest('[data-edit]'); if(b) openEdit(b.dataset.edit); });
+
+// ---------- הורדת קובץ ה-HTML ----------
+// אפליקציה של קובץ אחד יורדת כ-HTML. אם היא נשענת על קבצים נוספים (JS/CSS/נתונים) – יורד ZIP של כל המאגר, כדי שתעבוד.
+async function downloadHtml(path, repo){
+  const sub = path.slice(repo.length + 1);               // למשל "consent/" בתוך My-Forms
+  const file = (sub.endsWith('/') || !sub ? sub + 'index.html' : sub);
+  const zip = `${GH}/${repo}/archive/HEAD.zip`;
+  toast('מוריד…');
+  try{
+    const html = await getText(RAW(repo) + file);
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const local = [...doc.querySelectorAll('script[src], link[rel="stylesheet"][href]')]
+      .map(el => el.getAttribute('src') || el.getAttribute('href'))
+      .filter(u => u && !/^(https?:)?\/\//i.test(u) && !u.startsWith('data:'));
+    if(local.length){ toast('האפליקציה בנויה מכמה קבצים – יורד ZIP של כולה'); location.href = zip; return; }
+    const blob = new Blob([html], {type:'text/html;charset=utf-8'});
+    const url = URL.createObjectURL(blob), aEl = document.createElement('a');
+    aEl.href = url; aEl.download = (path.replace(/\/$/, '').replace(/\//g, '-') || repo) + '.html';
+    document.body.appendChild(aEl); aEl.click(); aEl.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    toast('✓ הקובץ ירד');
+  }catch(err){ location.href = zip; }
+}
+$('#main').addEventListener('click', e => { const b = e.target.closest('[data-html]'); if(b) downloadHtml(b.dataset.html, b.dataset.repo); });
 $('#e-auto').onclick = () => { editIcon = 'auto'; $('#e-emoji').value = ''; iconPreview(); };
 $('#e-file').onchange = async e => {
   const f = e.target.files[0]; if(!f) return;
