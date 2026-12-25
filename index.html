@@ -12,12 +12,14 @@
   :root{
     --bg:#f1f5f9; --card:#fff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
     --accent:#2563eb; --accent-soft:#dbeafe; --green:#16a34a; --green-soft:#dcfce7;
-    --amber:#b45309; --amber-soft:#fef3c7;
+    --amber:#b45309; --amber-soft:#fef3c7; --red:#b91c1c; --red-soft:#fee2e2;
+    --gray:#475569; --gray-soft:#e2e8f0;
   }
   @media (prefers-color-scheme: dark){
     :root{--bg:#0b1220; --card:#151e2f; --ink:#e2e8f0; --muted:#94a3b8; --line:#26324a;
       --accent:#60a5fa; --accent-soft:#1e3a5f; --green:#4ade80; --green-soft:#14361f;
-      --amber:#fbbf24; --amber-soft:#3b2a0a;}
+      --amber:#fbbf24; --amber-soft:#3b2a0a; --red:#f87171; --red-soft:#3f1d1d;
+      --gray:#94a3b8; --gray-soft:#26324a;}
   }
   *{box-sizing:border-box}
   body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Rubik,Arial,sans-serif;background:var(--bg);color:var(--ink);}
@@ -43,6 +45,20 @@
   .pill.web{background:var(--accent-soft);color:var(--accent)}
   .pill.apk{background:var(--green-soft);color:var(--green)}
   .pill.old{background:var(--amber-soft);color:var(--amber)}
+  .pill.st-action{background:var(--red-soft);color:var(--red)}
+  .pill.st-check{background:var(--amber-soft);color:var(--amber)}
+  .pill.st-ok{background:var(--green-soft);color:var(--green)}
+  .pill.st-unknown{background:var(--gray-soft);color:var(--gray)}
+  .status-note,.status-line{font-size:12px;color:var(--muted);line-height:1.4}
+  .card{cursor:pointer}
+  .details{display:flex;flex-direction:column}
+  .d-row{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .d-row:last-child{border-bottom:0}
+  .d-row b{color:var(--muted);font-weight:600;flex:none}
+  .d-row span{text-align:left}
+  .summary{display:flex;gap:8px;flex-wrap:wrap;padding:2px 14px 4px;max-width:900px;margin:auto}
+  .sum-chip{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 12px;border-radius:999px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}
+  .sum-chip.on{border-color:var(--accent);background:var(--accent-soft)}
   .btns{display:flex;gap:6px;flex-wrap:wrap}
   .btn{flex:1 1 auto;text-align:center;text-decoration:none;padding:9px 10px;border-radius:10px;font-size:14px;font-weight:600;white-space:nowrap}
   .btn.open{background:var(--accent);color:#fff}
@@ -87,6 +103,7 @@
   <input class="search" id="q" type="search" placeholder="חיפוש אפליקציה…" autocomplete="off">
 </header>
 <nav class="tabs" id="tabs"></nav>
+<div class="summary" id="summary"></div>
 <main id="main"></main>
 
 <dialog id="edit"><form method="dialog">
@@ -120,13 +137,18 @@
   2. ב-Repository access לבחור <b>Only select repositories</b> ← <b>My-apps</b><br>
   3. ב-Permissions ← Repository ← <b>Contents</b>: Read and write<br>
   4. Generate token, להעתיק ולהדביק כאן.<br>
-  המפתח נשמר רק במכשיר הזה ומאפשר גישה למאגר My-apps בלבד.</p>
+  המפתח <b>לא נשמר במכשיר</b> — הוא נשאר בזיכרון הדף בלבד ונמחק בסגירה או רענון, כדי שאפליקציות אחרות באותה כתובת לא יוכלו לקרוא אותו. צריך להזין אותו מחדש בכל פעם שפותחים את הדף לעריכה.</p>
   <label>מפתח גישה<input id="s-token" type="password" autocomplete="off" dir="ltr" placeholder="github_pat_…"></label>
   <div id="s-msg"></div>
   <div class="dlg-btns">
     <button class="btn open" id="s-save">שמירה</button>
     <button type="button" class="btn ghost" id="s-cancel">ביטול</button>
   </div>
+</form></dialog>
+<dialog id="details"><form method="dialog">
+  <h3 id="d-title"></h3>
+  <div id="d-body" class="details"></div>
+  <div class="dlg-btns"><button class="btn open">סגירה</button></div>
 </form></dialog>
 <div id="toast"></div>
 
@@ -174,7 +196,7 @@ const APPS = [
 
   // בית ומשפחה
   {repo:'Home-hub', name:'מסך בית', cat:'home', type:'web', emoji:'🏡', icon:'Home-hub/icon-192.png', desc:'לוח מרכזי של כל המספרים החשובים'},
-  {repo:'My-budget-new', name:'מנהל התקציב שלי', cat:'home', type:'web', emoji:'💰', icon:'My-budget-new/icon-192.png', desc:'הוצאות והכנסות'},
+  {repo:'My-budget-new', owner:'ilan-budget', url:'https://ilan-budget.github.io/My-budget-new/', name:'מנהל התקציב שלי', cat:'home', type:'web', emoji:'💰', icon:'https://ilan-budget.github.io/My-budget-new/icon-192.png', desc:'הוצאות והכנסות'},
   {repo:'House-manager', name:'ניהול משק בית', cat:'home', type:'web', emoji:'🛒', icon:'House-manager/icon-192.png', desc:'קניות, מקרר ומתכונים'},
   {repo:'Hetzi-hetzi', name:'חצי חצי', cat:'home', type:'web', emoji:'⚖️', icon:'Hetzi-hetzi/icon-192.png', desc:'הוצאות הילדים 50/50'},
   {repo:'Ayala-save-money', name:'הקופה שלנו', cat:'home', type:'web', emoji:'🐷', icon:'Ayala-save-money/icon-192.png', desc:'דמי כיס'},
@@ -211,7 +233,33 @@ const APPS = [
 // מאגרים שאינם אפליקציות ולא יוצגו תחת "חדש"
 const HIDE = new Set(['My-apps','budget-manager', `${USER}.github.io`]);
 const HUB_REPO = 'My-apps';
-const RAW = repo => `https://raw.githubusercontent.com/${USER}/${repo}/HEAD/`;
+
+// ---------- שכבת מצב ----------
+// level: action = דורש טיפול | check = כדאי לבדוק | ok = תקין | unknown = טרם נבדק (ברירת מחדל)
+// הערות כאן כלליות במכוון: הדף ציבורי, פירוט רגיש לא נכנס לקוד.
+const STATUS = {
+  'My-vault':        {level:'action', note:'טרם נבדקה · מנהל סיסמאות', next:'בדיקת קוד ראשונה', cloud:'לא ידוע', backup:'לא ידוע', sens:'גבוהה מאוד'},
+  'Messages':        {level:'action', note:'טרם נבדקה · הודעות SMS', next:'בדיקת קוד ראשונה', cloud:'לא ידוע', backup:'לא ידוע', sens:'גבוהה'},
+  'Contacts':        {level:'action', note:'טרם נבדקה · אנשי קשר ויומן שיחות', next:'בדיקת קוד ראשונה', cloud:'לא ידוע', backup:'לא ידוע', sens:'גבוהה'},
+  'House-manager':   {level:'action', checked:'25.12', note:'נבדק חלקית · פתוח טיפול בצד השרת', next:'בדיקת האפליקציה עצמה', cloud:'יש ענן', backup:'לא ידוע', sens:'בינונית'},
+  'Reminders':       {level:'check', checked:'25.12', note:'נבדקה · פתוחים פריטי הקשחה', next:'השלב הבא לפי התוכנית', cloud:'יש ענן', backup:'גיבוי מוצפן קיים', sens:'גבוהה'},
+  'Home-launcher':   {level:'check', checked:'25.12', note:'נבדקה · גרסה חדשה בבדיקת מכשיר', next:'אישור ופאץ׳ לריפו', cloud:'יש ענן', backup:'גיבוי ענן מוצפן', sens:'בינונית'},
+  'My-gallery':      {level:'check', checked:'25.12', note:'בבדיקה · שלבי שיפור בתהליך', next:'השלמת השלבים', cloud:'יש ענן', backup:'לא ידוע', sens:'גבוהה'},
+  'My-Forms':        {level:'check', checked:'23.12', note:'נבדקה · הושלם לעכשיו, פריט אחד פתוח', next:'לפי החלטה', cloud:'לא ידוע', backup:'לא ידוע', sens:'גבוהה'},
+  'My-Forms/consent/':{level:'check', checked:'23.12', note:'נבדק עם הטפסים שלי', next:'לפי החלטה', cloud:'לא ידוע', backup:'לא ידוע', sens:'גבוהה'},
+  'Home-hub':        {level:'check', note:'טרם נבדק · מספרים חשובים', next:'בדיקת קוד', cloud:'לא ידוע', backup:'לא ידוע', sens:'גבוהה'},
+  'Hetzi-hetzi':     {level:'check', note:'טרם נבדק · כסף משותף', next:'בדיקת קוד', cloud:'יש ענן', backup:'לא ידוע', sens:'בינונית'},
+  'Ayala-save-money':{level:'check', note:'טרם נבדק · דמי כיס', next:'בדיקת קוד', cloud:'יש ענן', backup:'לא ידוע', sens:'בינונית'},
+  'Family-work':     {level:'check', note:'טרם נבדק · נתוני ילדים', next:'בדיקת קוד', cloud:'לא ידוע', backup:'לא ידוע', sens:'בינונית'},
+  'Vacation-album':  {level:'check', note:'טרם נבדק · תמונות משפחתיות', next:'בדיקת קוד', cloud:'יש ענן', backup:'לא ידוע', sens:'גבוהה'},
+  'Reminders-web':   {level:'check', note:'טרם נבדקה · גישה מהמחשב', next:'בדיקת קוד', cloud:'יש ענן', backup:'לא ידוע', sens:'גבוהה'},
+  'Contacts-web':    {level:'check', note:'טרם נבדקה · גישה מהמחשב', next:'בדיקת קוד', cloud:'לא ידוע', backup:'לא ידוע', sens:'גבוהה'},
+  'My-budget-new':   {level:'ok', checked:'25.12', note:'נבדקה · שלבים 0–5 הושלמו, כתובת נפרדת', next:'—', cloud:'יש ענן', backup:'גיבוי מוצפן קיים', sens:'גבוהה'},
+};
+const ST_LABEL = {action:'🔴 דורש טיפול', check:'🟠 כדאי לבדוק', ok:'🟢 תקין', unknown:'⚪ טרם נבדק'};
+const ST_ORDER = {action:0, check:1, unknown:2, ok:3};
+const statusOf = a => STATUS[keyOf(a)] || STATUS[a.repo] || {level:'unknown'};
+const RAW = (repo, owner = USER) => `https://raw.githubusercontent.com/${owner}/${repo}/HEAD/`;
 
 // ---------- עזרים ----------
 const $ = s => document.querySelector(s);
@@ -427,13 +475,14 @@ let filter = 'all';
 
 const ovOf = a => ({...(overrides[keyOf(a)]||{}), ...(pending[keyOf(a)]||{})});
 
+const iconUrl = a => !a.icon ? null : (/^https?:\/\//.test(a.icon) ? a.icon : `${PAGES}/${a.icon}`);
 function view(a){
   const ov = ovOf(a), au = auto[keyOf(a)] || {};
   const isNew = a.cat === 'new';
   let icon = ov.icon || null;
   if(!icon && !ov.emoji){
     if(a.type === 'apk' && au.icon) icon = au.icon;            // אנדרואיד: האייקון האמיתי של האפליקציה
-    else if(a.icon) icon = `${PAGES}/${a.icon}`;
+    else if(a.icon) icon = iconUrl(a);
     else if(au.icon) icon = au.icon;
   }
   return {
@@ -458,20 +507,27 @@ function card(a){
   const info = repoInfo[a.repo] || {};
   const rel = releaseInfo[a.repo];
   const ico = v.icon
-    ? `<div class="ico"><img src="${esc(v.icon)}" alt="" loading="lazy" onerror="this.parentNode.textContent='${esc(v.emoji)}'"></div>`
+    ? `<div class="ico"><img src="${esc(v.icon)}" alt="" loading="lazy" data-fb="${esc(v.emoji)}"></div>`
     : `<div class="ico">${esc(v.emoji)}</div>`;
   const pill = a.old || v.cat==='archive' ? '<span class="pill old">ישן</span>'
     : a.type==='web' ? '<span class="pill web">אתר</span>'
     : a.type==='repo' ? '<span class="pill web">קוד</span>'
     : '<span class="pill apk">' + (a.type==='garmin' ? 'גרמין' : 'אנדרואיד') + '</span>';
   const when = ago(a.type!=='web' && rel ? rel.date : info.pushed);
+  const st = statusOf(a);
+  const isArchive = a.old || v.cat==='archive';
+  const stPill = isArchive ? '' : `<span class="pill st-${st.level}">${ST_LABEL[st.level]}</span>`;
+  const stNote = (!isArchive && st.note)
+    ? `<div class="status-note">${esc(st.note)}${st.next && st.next!=='—' ? ' · הבא: ' + esc(st.next) : ''}</div>` : '';
+  const stLine = isArchive ? ''
+    : `<div class="status-line">☁️ ענן: ${esc(st.cloud || 'לא ידוע')} · 🔒 רגישות: ${esc(st.sens || 'לא ידועה')} · 💾 גיבוי: ${esc(st.backup || 'לא ידוע')}</div>`;
 
   let btns = '';
   if(a.type === 'repo'){
     btns += `<a class="btn dl" href="${GH}/${a.repo}/releases/latest" target="_blank" rel="noopener">⬇ דף ההורדות</a>`;
   } else if(a.type === 'web'){
-    btns += `<a class="btn open" href="${PAGES}/${a.path || a.repo + '/'}" target="_blank" rel="noopener">פתיחה</a>`;
-    btns += `<button class="btn dl" data-html="${esc(a.path || a.repo + '/')}" data-repo="${esc(a.repo)}" title="הורדת קובץ האפליקציה">⬇ HTML</button>`;
+    btns += `<a class="btn open" href="${esc(a.url || PAGES + '/' + (a.path || a.repo + '/'))}" target="_blank" rel="noopener">פתיחה</a>`;
+    btns += `<button class="btn dl" data-html="${esc(a.path || a.repo + '/')}" data-repo="${esc(a.repo)}" data-owner="${esc(a.owner || USER)}" title="הורדת קובץ האפליקציה">⬇ HTML</button>`;
   } else {
     let list = a.apks || [];
     if(rel && rel.assets && rel.assets.length){
@@ -488,11 +544,13 @@ function card(a){
     }
   }
   btns += `<button class="btn ghost" data-edit="${esc(keyOf(a))}" title="עריכה">✏️</button>`;
-  btns += `<a class="btn ghost" href="${GH}/${a.repo}" target="_blank" rel="noopener" title="קוד המקור">{ }</a>`;
+  btns += `<a class="btn ghost" href="https://github.com/${esc(a.owner || USER)}/${esc(a.repo)}" target="_blank" rel="noopener" title="קוד המקור">{ }</a>`;
 
-  return `<div class="card">
+  return `<div class="card" data-key="${esc(keyOf(a))}" title="הקשה לפרטים">
     <div class="top">${ico}<div><div class="name">${esc(v.name)}</div><div class="desc">${esc(v.desc)}</div></div></div>
-    <div class="meta">${pill}<span>${when}</span></div>
+    <div class="meta">${pill}${stPill}<span>${when}</span></div>
+    ${stNote}
+    ${stLine}
     <div class="btns">${btns}</div>
   </div>`;
 }
@@ -510,12 +568,32 @@ function newApps(){
 }
 const allApps = () => APPS.concat(newApps());
 
+const ST_FILTERS = {attention:'action', check:'check', unknown:'unknown', ok:'ok'};
+function renderSummary(){
+  const counts = {action:0, check:0, unknown:0, ok:0};
+  for(const a of allApps()){
+    const v = view(a);
+    if(a.old || v.cat==='archive') continue;
+    counts[statusOf(a).level]++;
+  }
+  $('#summary').innerHTML = Object.entries(ST_FILTERS).map(([f,level]) =>
+    `<button class="sum-chip ${filter===f?'on':''}" data-stfilter="${f}">${ST_LABEL[level]} · ${counts[level]}</button>`).join('');
+}
 function render(){
   const q = $('#q').value.trim().toLowerCase();
+  const stLevel = ST_FILTERS[filter];
   const apps = allApps().map(a => [a, view(a)]).filter(([a,v]) =>
-    (filter==='all' || v.cat===filter) &&
+    (filter==='all' || (stLevel ? statusOf(a).level===stLevel && !a.old && v.cat!=='archive' : v.cat===filter)) &&
     (!q || (v.name+' '+v.desc+' '+a.repo).toLowerCase().includes(q)));
+  renderSummary();
   let html = '';
+  if(stLevel){
+    const list = apps.map(([a]) => a)
+      .sort((x,y) => ST_ORDER[statusOf(x).level]-ST_ORDER[statusOf(y).level] || view(x).name.localeCompare(view(y).name,'he'));
+    if(list.length) html = `<h2>${ST_LABEL[stLevel]}</h2><div class="grid">${list.map(card).join('')}</div>`;
+    $('#main').innerHTML = html || '<div class="empty">אין אפליקציות במצב הזה</div>';
+    return;
+  }
   for(const c of CATS){
     const list = apps.filter(([a,v]) => v.cat===c.id).map(([a]) => a);
     if(!list.length) continue;
@@ -533,7 +611,9 @@ function render(){
 
 function renderTabs(){
   const present = new Set(allApps().map(a => view(a).cat));
-  const tabs = [{id:'all', title:'הכל'}].concat(CATS.filter(c => present.has(c.id)).map(c => ({id:c.id, title:c.title})));
+  const attCount = allApps().filter(a => !a.old && view(a).cat!=='archive' && statusOf(a).level==='action').length;
+  const tabs = [{id:'all', title:'הכל'}, {id:'attention', title:`🔴 דורש טיפול (${attCount})`}]
+    .concat(CATS.filter(c => present.has(c.id)).map(c => ({id:c.id, title:c.title})));
   $('#tabs').innerHTML = tabs.map(t => `<button class="tab ${t.id===filter?'on':''}" data-id="${t.id}">${t.title}</button>`).join('');
 }
 $('#tabs').addEventListener('click', e => {
@@ -541,10 +621,21 @@ $('#tabs').addEventListener('click', e => {
   filter = b.dataset.id; renderTabs(); render();
 });
 $('#q').addEventListener('input', render);
+$('#summary').addEventListener('click', e => {
+  const b = e.target.closest('[data-stfilter]'); if(!b) return;
+  filter = filter===b.dataset.stfilter ? 'all' : b.dataset.stfilter;
+  renderTabs(); render();
+});
+document.addEventListener('error', e => {
+  const t = e.target;
+  if(t && t.tagName==='IMG' && t.dataset.fb) t.parentNode.textContent = t.dataset.fb;
+}, true);
 const refresh = () => { renderTabs(); render(); };
 
 // ---------- שמירה ב-GitHub (קובץ overrides.json במאגר My-apps) ----------
-const tokenOf = () => lsGet('gh-token', '');
+let ghToken = ''; // בזיכרון בלבד, לא נשמר — ראה הסבר בהגדרות
+try{ localStorage.removeItem('gh-token'); }catch(e){} // מחיקת מפתח שנשמר בגרסה קודמת
+const tokenOf = () => ghToken;
 function b64utf8(str){
   const bytes = new TextEncoder().encode(str); let bin = '';
   for(let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
@@ -607,7 +698,7 @@ function resizeImage(file){
 function iconPreview(){
   const v = editing ? view(editing) : {};
   const em = $('#e-emoji').value.trim();
-  const src = editIcon === 'auto' ? (auto[keyOf(editing)]?.icon || (editing.icon ? `${PAGES}/${editing.icon}` : null))
+  const src = editIcon === 'auto' ? (auto[keyOf(editing)]?.icon || iconUrl(editing))
     : editIcon === 'emoji' ? null : editIcon;
   $('#e-prev').innerHTML = src ? `<img src="${esc(src)}" alt="">` : esc(em || v.emoji);
 }
@@ -626,15 +717,42 @@ function openEdit(key){
 }
 $('#main').addEventListener('click', e => { const b = e.target.closest('[data-edit]'); if(b) openEdit(b.dataset.edit); });
 
+// ---------- פרטי כרטיס בהקשה ----------
+function openDetails(key){
+  const a = allApps().find(x => keyOf(x) === key); if(!a) return;
+  const v = view(a), st = statusOf(a);
+  const info = repoInfo[a.repo] || {}, rel = releaseInfo[a.repo];
+  const rows = [
+    ['מצב', ST_LABEL[st.level]],
+    ['נבדק לאחרונה', st.checked || 'טרם נבדק'],
+    ['הערה', st.note || '—'],
+    ['צעד הבא', st.next || 'בדיקת קוד ראשונה'],
+    ['ענן', st.cloud || 'לא ידוע'],
+    ['גיבוי', st.backup || 'לא ידוע'],
+    ['רגישות נתונים', st.sens || 'לא ידועה'],
+    ['עודכן', ago(a.type!=='web' && rel ? rel.date : info.pushed) || 'לא ידוע'],
+    ['ריפו', a.repo],
+  ];
+  $('#d-title').textContent = v.emoji + ' ' + v.name;
+  $('#d-body').innerHTML = rows.map(([k,val]) =>
+    `<div class="d-row"><b>${esc(k)}</b><span>${esc(val)}</span></div>`).join('');
+  $('#details').showModal();
+}
+$('#main').addEventListener('click', e => {
+  if(e.target.closest('a,button')) return;
+  const c = e.target.closest('[data-key]');
+  if(c) openDetails(c.dataset.key);
+});
+
 // ---------- הורדת קובץ ה-HTML ----------
 // אפליקציה של קובץ אחד יורדת כ-HTML. אם היא נשענת על קבצים נוספים (JS/CSS/נתונים) – יורד ZIP של כל המאגר, כדי שתעבוד.
-async function downloadHtml(path, repo){
+async function downloadHtml(path, repo, owner = USER){
   const sub = path.slice(repo.length + 1);               // למשל "consent/" בתוך My-Forms
   const file = (sub.endsWith('/') || !sub ? sub + 'index.html' : sub);
-  const zip = `${GH}/${repo}/archive/HEAD.zip`;
+  const zip = `https://github.com/${owner}/${repo}/archive/HEAD.zip`;
   toast('מוריד…');
   try{
-    const html = await getText(RAW(repo) + file);
+    const html = await getText(RAW(repo, owner) + file);
     const doc = new DOMParser().parseFromString(html, 'text/html');
     const local = [...doc.querySelectorAll('script[src], link[rel="stylesheet"][href]')]
       .map(el => el.getAttribute('src') || el.getAttribute('href'))
@@ -648,7 +766,7 @@ async function downloadHtml(path, repo){
     toast('✓ הקובץ ירד');
   }catch(err){ location.href = zip; }
 }
-$('#main').addEventListener('click', e => { const b = e.target.closest('[data-html]'); if(b) downloadHtml(b.dataset.html, b.dataset.repo); });
+$('#main').addEventListener('click', e => { const b = e.target.closest('[data-html]'); if(b) downloadHtml(b.dataset.html, b.dataset.repo, b.dataset.owner || USER); });
 $('#e-auto').onclick = () => { editIcon = 'auto'; $('#e-emoji').value = ''; iconPreview(); };
 $('#e-file').onchange = async e => {
   const f = e.target.files[0]; if(!f) return;
@@ -685,12 +803,12 @@ $('#s-cancel').onclick = () => $('#settings').close();
 $('#s-save').onclick = async e => {
   e.preventDefault();
   const t = $('#s-token').value.trim();
-  if(!t){ lsSet('gh-token', ''); $('#settings').close(); toast('החיבור ל-GitHub הוסר מהמכשיר'); return; }
+  if(!t){ ghToken = ''; $('#settings').close(); toast('החיבור ל-GitHub הוסר'); return; }
   $('#s-msg').textContent = 'בודק…';
   const r = await fetch(`https://api.github.com/repos/${USER}/${HUB_REPO}`, {headers:{Authorization:'Bearer ' + t}});
   const j = r.ok ? await r.json() : null;
   if(!j || !(j.permissions && j.permissions.push)){ $('#s-msg').textContent = 'המפתח לא מאפשר כתיבה למאגר My-apps. בדוק את ההרשאות ונסה שוב.'; return; }
-  lsSet('gh-token', t); $('#settings').close(); toast('✓ מחובר. עריכות יישמרו בכל המכשירים');
+  ghToken = t; $('#settings').close(); toast('✓ מחובר לעריכה עד סגירת הדף');
   if(Object.keys(pending).length){ const [k, v] = Object.entries(pending)[0]; saveOverrides(k, v); }
 };
 
